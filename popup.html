@@ -1,0 +1,324 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>DevTools Helper</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #111716;
+        --surface: #18211f;
+        --elevated: #202b28;
+        --text: #edf6f3;
+        --muted: #8fa29d;
+        --border: #2d3b38;
+        --accent: #55b8b1;
+        --positive: #55c88a;
+        --negative: #ff8a7a;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        width: 360px;
+        margin: 0;
+        padding: 14px;
+        color: var(--text);
+        background: var(--bg);
+        font-family: Inter, "Segoe UI", system-ui, sans-serif;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      h1,
+      p {
+        margin: 0;
+      }
+
+      h1 {
+        font-size: 19px;
+        line-height: 1.1;
+      }
+
+      .eyebrow {
+        margin-bottom: 4px;
+        color: var(--accent);
+        font-size: 10px;
+        font-weight: 850;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .pill {
+        align-self: flex-start;
+        padding: 5px 8px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--muted);
+        background: var(--surface);
+        font-size: 11px;
+        font-weight: 800;
+      }
+
+      .card {
+        display: grid;
+        gap: 10px;
+        margin-top: 10px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+      }
+
+      label {
+        display: grid;
+        gap: 5px;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+
+      select,
+      button {
+        min-height: 38px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font: inherit;
+        font-weight: 800;
+      }
+
+      select {
+        width: 100%;
+        padding: 0 10px;
+        color: var(--text);
+        background: var(--elevated);
+      }
+
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 12px;
+        color: #092321;
+        border-color: var(--accent);
+        background: var(--accent);
+        cursor: pointer;
+      }
+
+      .button-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .secondary {
+        color: var(--text);
+        border-color: var(--border);
+        background: var(--elevated);
+      }
+
+      .wide {
+        width: 100%;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      button:disabled {
+        cursor: wait;
+        opacity: 0.65;
+      }
+
+      .progress-head,
+      .summary {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .summary {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .summary strong {
+        display: block;
+        color: var(--text);
+        font-size: 13px;
+      }
+
+      .id-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: center;
+      }
+
+      code {
+        overflow: hidden;
+        padding: 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        background: var(--elevated);
+        font-size: 11px;
+        font-weight: 800;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .progress {
+        height: 12px;
+        overflow: hidden;
+        border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+        border-radius: 999px;
+        background: #0e1413;
+      }
+
+      .progress div {
+        width: 0%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--accent), #8edbd5);
+        transition: width 220ms ease;
+      }
+
+      .stage {
+        display: grid;
+        gap: 3px;
+      }
+
+      .stage strong {
+        font-size: 14px;
+      }
+
+      .status,
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
+      .ok {
+        color: var(--positive);
+      }
+
+      .err {
+        color: var(--negative);
+      }
+
+      .update-card {
+        border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+        background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+      }
+
+      .update-card strong {
+        display: block;
+        margin-bottom: 3px;
+      }
+
+      .update-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      .update-actions a {
+        display: inline-flex;
+        min-height: 34px;
+        align-items: center;
+        justify-content: center;
+        padding: 0 12px;
+        border: 1px solid var(--accent);
+        border-radius: 8px;
+        color: #092321;
+        background: var(--accent);
+        font-size: 12px;
+        font-weight: 850;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <p class="eyebrow">My Company</p>
+        <h1>DevTools Helper</h1>
+      </div>
+      <span class="pill">v1.5.0</span>
+    </header>
+
+    <section id="updateCard" class="card update-card hidden">
+      <p class="eyebrow">Update Available</p>
+      <strong id="updateTitle">New DevTools Helper version available</strong>
+      <p id="updateNotes" class="hint">Download the latest helper, replace the old folder, then reload the extension.</p>
+      <div class="update-actions">
+        <a id="updateDownload" href="https://devtools.lokiclarke.com/extension.zip" target="_blank" rel="noreferrer">Download update</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <label for="realm">
+        Realm
+        <select id="realm">
+          <option value="0">Magnates</option>
+          <option value="1">Entrepreneurs</option>
+        </select>
+      </label>
+      <div class="button-row">
+        <button id="sync" type="button" disabled>Sync Company Data</button>
+        <button id="plannerSync" class="secondary" type="button" disabled>Planner Sync</button>
+        <button id="refreshProfile" class="secondary" type="button" disabled>Refresh Profile</button>
+      </div>
+      <button id="openSimCompanies" class="secondary wide hidden" type="button">Open SimCompanies</button>
+      <p class="hint">Use Sync Data on DevTools Suite. This popup is only for copying the fallback ID.</p>
+    </section>
+
+    <section class="card">
+      <p class="eyebrow">Fallback</p>
+      <div class="id-row">
+        <code id="extensionId">-</code>
+        <button id="copyExtensionId" class="secondary" type="button">Copy ID</button>
+      </div>
+      <p class="hint">Only use this if the site says DevTools Helper was not detected.</p>
+    </section>
+
+    <section class="card">
+      <div class="progress-head">
+        <span id="stage">Ready</span>
+        <span id="progressText">Idle</span>
+      </div>
+      <div class="progress" aria-label="Sync progress">
+        <div id="progressFill"></div>
+      </div>
+      <div class="stage">
+        <strong id="item">Run a sync to prepare analyzer data.</strong>
+        <span id="status" class="status">Ready</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <p class="eyebrow">Latest Bundle</p>
+      <div class="summary">
+        <span>Company <strong id="companyName">-</strong></span>
+        <span>Exported <strong id="exportedAt">Never</strong></span>
+        <span>Resources <strong id="resourceCount">0</strong></span>
+        <span>History files <strong id="historyCount">0</strong></span>
+        <span>Realm <strong id="bundleRealm">-</strong></span>
+      </div>
+    </section>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
