@@ -1483,10 +1483,14 @@ function minimumAuctionAbundanceRank(abundancePercent) {
 async function findAndOpenBuildingAuction({ realmId: realmInput, buildingKind, buildingLevel, robotsInstalled, abundancePercent }) {
   const realmId = Number(realmInput) === 1 ? 1 : 0;
   const normalizedKind = String(buildingKind || "").trim();
+  // Auction listings use numeric building IDs, while the planner uses legacy letters.
+  const auctionKinds = {"0":30,"1":21,"2":22,"6":26,"7":27,"8":28,"9":29,Y:48,k:11,j:10,P:43,a:1,L:39,M:40,x:20,b:2,o:15,R:45,c:3,Q:44,m:13,i:9,D:34,g:7,F:36,O:42,T:41,h:8,f:6,p:16,E:35,q:17,e:5,s:19,S:46,W:47,G:37,H:38};
+  const auctionKind = auctionKinds[normalizedKind];
   const normalizedLevel = Math.max(1, Math.floor(Number(buildingLevel) || 0));
   const needsRobots = Boolean(robotsInstalled);
   const minimumAbundanceRank = minimumAuctionAbundanceRank(abundancePercent);
   if (!normalizedKind || !normalizedLevel) throw new Error("Choose a building and level before finding an auction.");
+  if (auctionKind == null) throw new Error("Auction lookup is not yet mapped for this building type.");
 
   const now = Date.now();
   const stored = await chrome.storage.local.get({ [BUILDING_AUCTIONS_CACHE_KEY]: null });
@@ -1523,7 +1527,7 @@ async function findAndOpenBuildingAuction({ realmId: realmInput, buildingKind, b
         : [];
       const meetsAbundance = minimumAbundanceRank === null
         || abundanceLevels.some((level) => Number(abundanceLevelRank[level]) >= minimumAbundanceRank);
-      return String(auction?.buildingKind || "") === normalizedKind
+      return Number(auction?.buildingKind) === auctionKind
         && Number(auction?.buildingSize) === normalizedLevel
         && hasRobots === needsRobots
         && meetsAbundance;
