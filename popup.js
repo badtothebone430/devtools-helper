@@ -8,61 +8,27 @@ const VERSION_CHECK_ANON_KEY = "sb_publishable_Acn74P7wPVOjNMQntlMzrg_sOeKtcsZ";
 const VERSION_CHECK_CACHE_KEY = "extensionVersionCheck";
 const VERSION_CHECK_CACHE_MS = 3 * 60 * 60 * 1000;
 
-const elements = {
-  realm: document.getElementById("realm"),
-  sync: document.getElementById("sync"),
-  plannerSync: document.getElementById("plannerSync"),
-  refreshProfile: document.getElementById("refreshProfile"),
-  openSimCompanies: document.getElementById("openSimCompanies"),
-  stage: document.getElementById("stage"),
-  progressText: document.getElementById("progressText"),
-  progressFill: document.getElementById("progressFill"),
-  item: document.getElementById("item"),
-  status: document.getElementById("status"),
-  companyName: document.getElementById("companyName"),
-  exportedAt: document.getElementById("exportedAt"),
-  resourceCount: document.getElementById("resourceCount"),
-  historyCount: document.getElementById("historyCount"),
-  bundleRealm: document.getElementById("bundleRealm"),
-  extensionId: document.getElementById("extensionId"),
-  copyExtensionId: document.getElementById("copyExtensionId"),
-  updateCard: document.getElementById("updateCard"),
-  updateTitle: document.getElementById("updateTitle"),
-  updateNotes: document.getElementById("updateNotes"),
-  updateDownload: document.getElementById("updateDownload")
-};
-
-function formatDate(value) {
-  if (!value) return "Never";
-  return new Date(value).toLocaleString();
-}
-
-function progressPercent(job) {
-  if (!job?.total) return 0;
-  return Math.max(0, Math.min(100, Math.round((job.completed / job.total) * 100)));
-}
+const elements = Object.fromEntries(
+  [...document.querySelectorAll("[id]")].map((element) => [element.id, element])
+);
 
 function renderJob(job) {
-  const percent = progressPercent(job);
-  const running = job?.status === "running";
-  elements.stage.textContent = job?.stage || "Ready";
-  elements.progressText.textContent = job ? `${percent}%` : "Idle";
-  elements.progressFill.style.width = `${percent}%`;
-  elements.item.textContent = job?.currentItem || job?.message || "Use Sync Data on DevTools Suite.";
-  elements.status.textContent = job?.message || "Ready";
-  elements.status.className = `status ${job?.status === "error" ? "err" : job?.status === "complete" ? "ok" : ""}`.trim();
-  elements.sync.disabled = true;
-  elements.plannerSync.disabled = true;
-  elements.refreshProfile.disabled = true;
+  const percent = job?.total ? Math.max(0, Math.min(100, Math.round((job.completed / job.total) * 100))) : 0;
+  elements.syncCard.classList.toggle("hidden", !job);
+  elements.stage.textContent = job?.stage || "";
+  elements.progressText.textContent = `${percent}%`;
+  elements.progress.value = percent;
+  elements.status.textContent = job?.message || "";
+  elements.status.className = job?.status === "error" ? "err" : job?.status === "complete" ? "ok" : "hint";
   elements.openSimCompanies.classList.toggle("hidden", !/open simcompanies/i.test(job?.message || ""));
 }
 
 function renderSummary(summary) {
-  elements.companyName.textContent = summary?.companyName || "-";
-  elements.exportedAt.textContent = formatDate(summary?.exportedAt);
-  elements.resourceCount.textContent = String(summary?.resourceCount ?? 0);
-  elements.historyCount.textContent = String(summary?.resourceHistoryCount ?? 0);
-  elements.bundleRealm.textContent = summary ? realms[summary.realmId] : "-";
+  elements.summaryCard.classList.toggle("hidden", !summary);
+  if (!summary) return;
+  elements.companyName.textContent = summary.companyName || "Unknown";
+  elements.bundleRealm.textContent = realms[summary.realmId] || "Unknown";
+  elements.exportedAt.textContent = summary.exportedAt ? new Date(summary.exportedAt).toLocaleString() : "Never";
 }
 
 function parseVersion(version) {
@@ -97,8 +63,8 @@ function renderVersionCheck(row) {
   elements.updateTitle.textContent = row?.required
     ? `Required update: v${latestVersion}`
     : `DevTools Helper v${latestVersion} is available`;
-  elements.updateNotes.textContent = row?.release_notes || "Download the latest helper, replace the old folder, then reload the extension.";
-  elements.updateDownload.href = row?.download_url || "https://devtools.lokiclarke.com/extension.zip";
+  elements.updateNotes.textContent = row?.release_notes || "Update it from the Chrome Web Store, then refresh the suite.";
+  elements.updateDownload.href = row?.download_url || "https://chromewebstore.google.com/detail/devtools-helper/hhalmjppcbhmalaohpannejncdnoflhe";
   elements.updateCard.classList.remove("hidden");
 }
 
@@ -133,55 +99,15 @@ async function checkForExtensionUpdate({ force = false } = {}) {
 async function refreshState() {
   const state = await chrome.runtime.sendMessage({ type: "getState" });
   if (!state?.ok) return;
-  elements.realm.value = String(state.realmId ?? 0);
   renderJob(state.job);
   renderSummary(state.summary);
-}
-
-async function startSync() {
-  const realmId = Number(elements.realm.value) || 0;
-  elements.sync.disabled = true;
-  const response = await chrome.runtime.sendMessage({ type: "startSync", realmId });
-  if (!response?.ok) {
-    elements.status.textContent = response?.error || "Sync failed to start";
-    elements.status.className = "status err";
-  }
-  await refreshState();
-}
-
-async function startPlannerSync() {
-  const realmId = Number(elements.realm.value) || 0;
-  elements.plannerSync.disabled = true;
-  const response = await chrome.runtime.sendMessage({ type: "startSync", realmId, skipResourceHistory: true });
-  if (!response?.ok) {
-    elements.status.textContent = response?.error || "Planner sync failed to start";
-    elements.status.className = "status err";
-  }
-  await refreshState();
-}
-
-async function refreshProfile() {
-  const realmId = Number(elements.realm.value) || 0;
-  elements.refreshProfile.disabled = true;
-  elements.status.textContent = "Refreshing company profile...";
-  elements.status.className = "status";
-  const response = await chrome.runtime.sendMessage({ type: "refreshCompanyProfile", realmId });
-  if (!response?.ok) {
-    elements.status.textContent = response?.error || "Profile refresh failed";
-    elements.status.className = "status err";
-  } else {
-    elements.status.textContent = "Company profile refreshed";
-    elements.status.className = "status ok";
-  }
-  await refreshState();
-  elements.refreshProfile.disabled = false;
 }
 
 async function openSimCompanies() {
   const response = await chrome.runtime.sendMessage({ type: "openSimCompanies" });
   if (!response?.ok) {
     elements.status.textContent = response?.error || "Could not open SimCompanies";
-    elements.status.className = "status err";
+    elements.status.className = "err";
   }
 }
 
@@ -191,10 +117,8 @@ chrome.runtime.onMessage.addListener((message) => {
   }
 });
 
-elements.sync.addEventListener("click", startSync);
-elements.plannerSync.addEventListener("click", startPlannerSync);
-elements.refreshProfile.addEventListener("click", refreshProfile);
 elements.openSimCompanies.addEventListener("click", openSimCompanies);
+elements.version.textContent = `v${chrome.runtime.getManifest().version}`;
 elements.extensionId.textContent = chrome.runtime.id;
 elements.copyExtensionId.addEventListener("click", async () => {
   await navigator.clipboard.writeText(chrome.runtime.id);
@@ -203,10 +127,6 @@ elements.copyExtensionId.addEventListener("click", async () => {
     elements.copyExtensionId.textContent = "Copy ID";
   }, 1400);
 });
-elements.realm.addEventListener("change", async () => {
-  await chrome.storage.sync.set({ realmId: Number(elements.realm.value) || 0 });
-});
-
 refreshState();
 checkForExtensionUpdate();
 setInterval(refreshState, 1000);
